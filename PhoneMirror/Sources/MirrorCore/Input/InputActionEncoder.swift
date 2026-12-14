@@ -48,6 +48,14 @@ public struct InputActionEncoder: Sendable {
         case .scrollEnded:
             return endScroll()
 
+        case .releaseInput:
+            var actions = endScroll()
+            if !heldKeys.isEmpty {
+                heldKeys.removeAll()
+                actions.append(.keys([]))
+            }
+            return actions
+
         case .key(let usage, let isDown):
             if isDown {
                 guard !heldKeys.contains(usage) else { return [] }

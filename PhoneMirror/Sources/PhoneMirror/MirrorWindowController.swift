@@ -11,6 +11,7 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
     private var transport: any MirrorTransport
     private let settings = AppSettings.shared
     private let mirrorView = MirrorView()
+    private var edgeAccess: ScreenEdgeAccess?
     private let audioPlayer = AudioPlayer()
     private let clipboard = ClipboardBridge()
     private var session: (any MirrorSession)?
@@ -68,6 +69,7 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         super.init(window: window)
         window.delegate = self
         mirrorView.onInput = { [weak self] event in self?.inputPump?.enqueue(event) }
+        mirrorView.onEscape = { [weak self] in self?.edgeAccess?.returnToMac() ?? false }
         audioPlayer.isEnabled = settings.soundEnabled
         window.level = settings.keepOnTop ? .floating : .normal
         clipboard.isEnabled = settings.clipboardSync
@@ -165,6 +167,8 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func tearDownSession() async {
+        edgeAccess?.cancelVisit()
+        edgeAccess = nil
         inputPump = nil
         latestFrame = nil
         decoder?.reset()
@@ -177,7 +181,7 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
 
     private func makeDecoder() -> VideoDecoder {
         let screenPixels = CGSize(width: screen.pixelWidth, height: screen.pixelHeight)
-        return VideoDecoder { [weak self] pixelBuffer in
+        return VideoDecoder { [weak self, weak session] pixelBuffer in
             // Detection on the decoder thread, display on the main thread.
             let coded = CGSize(width: CVPixelBufferGetWidth(pixelBuffer), height: CVPixelBufferGetHeight(pixelBuffer))
             let collapsed = ContentRectDetector.collapsedContentSize(in: pixelBuffer)
@@ -185,11 +189,15 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
             nonisolated(unsafe) let frame = pixelBuffer
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    self?.mirrorView.display(frame, visible: visible)
-                    if let self, let recorder = self.recorder {
+                    // A queued frame from a previous connection must not re-enable edge access.
+                    guard let self, let session, self.session === session else { return }
+                    self.mirrorView.display(frame, visible: visible)
+                    if let recorder = self.recorder {
                         recorder.append(frame, visible: visible, orientation: self.orientation)
                     }
-                    self?.latestFrame = Frame(pixelBuffer: frame, visible: visible, time: Date())
+                    let firstFrame = self.latestFrame == nil
+                    self.latestFrame = Frame(pixelBuffer: frame, visible: visible, time: Date())
+                    if firstFrame { self.configureEdgeAccess() }
                 }
             }
         }
@@ -248,6 +256,22 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
     }
 
     // MARK: - Window
+
+    func configureEdgeAccess() {
+        edgeAccess?.cancelVisit()
+        edgeAccess = nil
+        if let edge = settings.screenEdge, session != nil, latestFrame != nil {
+            edgeAccess = ScreenEdgeAccess(edge: edge, view: mirrorView)
+        }
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        edgeAccess?.cancelVisit()
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        edgeAccess?.windowBecameKey()
+    }
 
     private func apply(screen: DeviceScreen, resize: Bool) {
         self.screen = screen
