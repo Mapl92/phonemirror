@@ -9,6 +9,7 @@ Device Hub.
 - Live video at about 60 fps (HEVC, hardware decoding), audio, touch, keyboard, Home/Lock/Volume buttons
 - Any iPhone model and both portrait and landscape; rotate from the Mac (⌥⌘← / ⌥⌘→)
 - Screenshots (⌘S) and screen recordings with sound (⇧⌘R), Keep on Top, several iPhones
+- Optional [screen edge access](PhoneMirror/README.md#screen-edge-access) to enter and leave the mirror without clicking
 - Clipboard sync in both directions, including rich text
 - Automatic reconnect and Developer Disk Image mounting
 - MCP server for AI agents: accessibility tree, tap by label, text input, screenshots, app launching

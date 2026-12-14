@@ -7,6 +7,7 @@ import MirrorCore
 @MainActor
 final class MirrorView: NSView {
     var onInput: ((InputEvent) -> Void)?
+    var onEscape: (() -> Bool)?
     /// Native (portrait) geometry of the device display.
     var screen = DeviceScreen.iPhone15 {
         didSet { geometryChanged() }
@@ -114,6 +115,22 @@ final class MirrorView: NSView {
 
     private var mapper: TouchMapper {
         TouchMapper(contentSize: displayedScreen.pointSize, viewBounds: bounds)
+    }
+
+    var videoFrameOnScreen: CGRect {
+        window?.convertToScreen(convert(mapper.videoRect, to: nil)) ?? .zero
+    }
+
+    func endEdgeVisit() {
+        if activeTouch {
+            activeTouch = false
+            sendTouch(.ended, lastPointer)
+        }
+        if homeGesture.isActive {
+            homeGesture = HomeIndicatorGestureRecognizer(screen: displayedScreen)
+            updateIndicator(nil)
+        }
+        onInput?(.releaseInput)
     }
 
     override func layout() {
@@ -298,6 +315,7 @@ final class MirrorView: NSView {
     // MARK: - Keyboard
 
     override func keyDown(with event: NSEvent) {
+        if event.keyCode == 0x35, !event.isARepeat, onEscape?() == true { return }
         // iOS repeats held keys itself – don't pass on the Mac's auto-repeat.
         guard !event.isARepeat, let usage = KeyMapping.hidUsage(forMacKeyCode: event.keyCode) else { return }
         onInput?(.key(usage: usage, isDown: true))

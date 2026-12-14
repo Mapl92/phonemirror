@@ -135,6 +135,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let keepOnTop = NSMenuItem(title: "Keep on Top", action: #selector(AppDelegate.toggleKeepOnTop(_:)), keyEquivalent: "t")
         keepOnTop.keyEquivalentModifierMask = [.command, .shift]
         windowMenu.addItem(keepOnTop)
+        let edgeMenu = NSMenu()
+        for (title, edge) in [("Off", nil), ("Left Edge", ScreenEdge.left), ("Right Edge", ScreenEdge.right)] {
+            let item = edgeMenu.addItem(withTitle: title, action: #selector(selectEdge(_:)), keyEquivalent: "")
+            item.representedObject = edge?.rawValue
+        }
+        edgeMenu.addItem(.separator())
+        let delayMenu = NSMenu()
+        for delay in EdgeDelay.allCases {
+            let item = delayMenu.addItem(withTitle: "\(delay.rawValue) ms", action: #selector(selectEdgeDelay(_:)), keyEquivalent: "")
+            item.representedObject = delay.rawValue
+        }
+        edgeMenu.addItem(submenu: delayMenu, title: "Dwell Time")
+        windowMenu.addItem(submenu: edgeMenu, title: "Screen Edge Access")
         windowMenu.addItem(.separator())
         windowMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         mainMenu.addItem(submenu: windowMenu, title: "Window")
@@ -244,6 +257,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         windowController?.replaceTransport(makeTransport())
     }
     @objc func toggleKeepOnTop(_ sender: Any?) { windowController?.keepOnTop.toggle() }
+
+    @objc func selectEdge(_ sender: NSMenuItem) {
+        AppSettings.shared.screenEdge = (sender.representedObject as? String).flatMap(ScreenEdge.init(rawValue:))
+        windowController?.configureEdgeAccess()
+    }
+
+    @objc func selectEdgeDelay(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? Int, let delay = EdgeDelay(rawValue: value) else { return }
+        AppSettings.shared.edgeDelay = delay
+    }
+
     @objc func toggleRecording(_ sender: Any?) { windowController?.toggleRecording() }
     @objc func rotateLeft(_ sender: Any?) { windowController?.rotate(clockwise: false) }
     @objc func rotateRight(_ sender: Any?) { windowController?.rotate(clockwise: true) }
@@ -285,6 +309,10 @@ extension AppDelegate: NSMenuItemValidation {
         switch menuItem.action {
         case #selector(toggleKeepOnTop(_:)):
             menuItem.state = AppSettings.shared.keepOnTop ? .on : .off
+        case #selector(selectEdge(_:)):
+            menuItem.state = (menuItem.representedObject as? String) == AppSettings.shared.screenEdge?.rawValue ? .on : .off
+        case #selector(selectEdgeDelay(_:)):
+            menuItem.state = (menuItem.representedObject as? Int) == AppSettings.shared.edgeDelay.rawValue ? .on : .off
         case #selector(toggleRecording(_:)):
             menuItem.title = windowController?.isRecording == true ? "Stop Recording" : "Start Recording"
         case #selector(toggleSound(_:)):

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import MirrorCore
 import Security
 
 /// Persistent settings (UserDefaults).
@@ -34,6 +35,17 @@ final class AppSettings {
     var keepOnTop: Bool {
         get { defaults.bool(forKey: Key.keepOnTop) }
         set { defaults.set(newValue, forKey: Key.keepOnTop) }
+    }
+
+    /// No screen edge is active until the user chooses one.
+    var screenEdge: ScreenEdge? {
+        get { defaults.string(forKey: Key.screenEdge).flatMap(ScreenEdge.init(rawValue:)) }
+        set { defaults.set(newValue?.rawValue, forKey: Key.screenEdge) }
+    }
+
+    var edgeDelay: EdgeDelay {
+        get { EdgeDelay(rawValue: defaults.integer(forKey: Key.edgeDelay)) ?? .medium }
+        set { defaults.set(newValue.rawValue, forKey: Key.edgeDelay) }
     }
 
     var clipboardSync: Bool {
@@ -82,8 +94,14 @@ final class AppSettings {
         static let clipboardSync = "clipboardSync"
         static let zoom = "zoom"
         static let keepOnTop = "keepOnTop"
+        static let screenEdge = "screenEdge"
+        static let edgeDelay = "edgeDelay"
         static let selectedDevice = "selectedDevice"
     }
+}
+
+enum EdgeDelay: Int, CaseIterable {
+    case short = 200, medium = 500, long = 1000
 }
 
 enum ConnectionKind: String, CaseIterable {

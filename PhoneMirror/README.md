@@ -78,6 +78,20 @@ Clipboard:
 - Content that Apple's Universal Clipboard (Handoff) has already transferred (type `com.apple.is-remote-clipboard`)
   is not sent back. Otherwise rich-text copies from the iPhone would be turned into plain text.
 
+## Screen edge access
+
+Choose **Window › Screen Edge Access › Right Edge** or **Left Edge**. With the live mirror open, switch to another
+Mac app. Rest the pointer at that edge of the display containing the mirror. After half a second, PhoneMirror
+comes forward and places the pointer inside the image. Moving the pointer alone never taps the iPhone.
+Clicking, dragging, scrolling or moving away cancels the wait. Once the mirror has focus, the keyboard and
+**Device › Share Clipboard** work just as when you bring the window forward with a click.
+
+For **Right Edge**, move back out through the **left** of the image to return to the previous app. For **Left Edge**,
+move out through the **right**. You can also press **Escape**. Opening the window normally keeps the usual controls.
+
+Change **Dwell Time** to 200, 500 or 1000 ms, or choose **Off** (the default). The corners and edges shared with
+another display are excluded. The pointer stays on the Mac, in the mirrored view of the phone.
+
 ## Agent control (MCP)
 
 PhoneMirror includes an MCP server that lets AI agents control the iPhone. It shares the window's connection, so you

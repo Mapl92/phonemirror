@@ -30,6 +30,8 @@ public enum InputEvent: Sendable, Equatable {
     case scroll(dx: Double, dy: Double, at: TouchPoint)
     /// Trackpad gesture ended (finger lifted) – release the emulated swipe gesture.
     case scrollEnded
+    /// Focus returned to the Mac before all key-up or scroll-end events arrived.
+    case releaseInput
     /// HID usage from the keyboard page (0x07).
     case key(usage: UInt16, isDown: Bool)
     case button(HardwareButton, isDown: Bool)
